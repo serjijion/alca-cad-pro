@@ -288,15 +288,19 @@ display: flex; justify-content: space-between; align-items: center;
 <div id="tracing-paper-window" class="drag-panel" style="top: 360px; left: 10px; width: 340px; display: none;">
     <div class="panel-header" style="background: #2ed6d6;"><div>🖼 Инструмент: { Калька-Подложка }</div></div>
     <div class="panel-body">
-        <div class="form-group">
-            <label>Выбор встроенной подложки:</label>
-            <select id="tracing-image-select" onchange="changeTracingImage()">
-                <option value="none">-- Подложка выключена --</option>
-                <option value="slot1">Встроенное изображение №1 📁</option>
-                <option value="slot2">Встроенное изображение №2 📁</option>
-                <option value="slot3">Встроенное изображение №3 📁</option>
-            </select>
-        </div>
+       <div class="form-group">
+<label>Выбор подложки:</label>
+<select id="tracing-image-select" onchange="changeTracingImage()">
+<option value="none">-- Подложка выключена --</option>
+<option value="slot1">Встроенное изображение №1 </option>
+<option value="slot2">Встроенное изображение №2 </option>
+<option value="slot3">Встроенное изображение №3 </option>
+<option value="custom" id="tracing-custom-option" style="display: none;"> Загрузить свое изображение </option>
+</select>
+<button type="button" onclick="document.getElementById('tracing-custom-file-input').click()" style="margin-top: 6px; padding: 6px; background: #1976D2; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 12px; cursor: pointer;">📁 Загрузить свою картинку с ПК</button>
+<input type="file" id="tracing-custom-file-input" accept="image/*" style="display: none;" onchange="handleCustomTracingUpload(this)">
+</div>
+
         <div class="form-group">
             <label>Масштаб картинки (%): <span id="tracing-val-scale">100</span></label>
             <input type="range" id="tracing-scale" min="10" max="300" value="100" oninput="updateTracingParams()">
@@ -830,11 +834,31 @@ const TRACING_IMAGES_DB = {
 };
 
 
+function handleCustomTracingUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        TRACING_IMAGES_DB.custom = e.target.result;
+        const customOpt = document.getElementById('tracing-custom-option');
+        if (customOpt) {
+            customOpt.style.display = 'block';
+            customOpt.textContent = 'Свое: ' + file.name;
+        }
+        const selectEl = document.getElementById('tracing-image-select');
+        selectEl.value = 'custom';
+        changeTracingImage();
+        currentStatusLog = `Загружена своя калька: "${file.name}"`;
+        draw();
+    };
+    reader.readAsDataURL(file);
+    input.value = '';
+}
 
 function changeTracingImage() {
     const selectedKey = document.getElementById('tracing-image-select').value;
     tracingActiveKey = selectedKey;
-    if (selectedKey === 'none') {
+    if (selectedKey === 'none' || !TRACING_IMAGES_DB[selectedKey]) {
         tracingImageObj.src = "";
     } else {
         tracingImageObj.src = TRACING_IMAGES_DB[selectedKey];
@@ -843,13 +867,13 @@ function changeTracingImage() {
     draw();
 }
 
-function updateTracingParams() { 
-    tracingScale = parseFloat(document.getElementById('tracing-scale').value) / 100; 
-    tracingIsMirroredOY = document.getElementById('tracing-mirror-oy').checked; 
-    tracingIsMirroredOX = document.getElementById('tracing-mirror-ox').checked; 
-    window.tracingIsLocked = document.getElementById('tracing-lock').checked; 
-    document.getElementById('tracing-val-scale').innerText = Math.round(tracingScale * 100); 
-    draw(); 
+function updateTracingParams() {
+    tracingScale = parseFloat(document.getElementById('tracing-scale').value) / 100;
+    tracingIsMirroredOY = document.getElementById('tracing-mirror-oy').checked;
+    tracingIsMirroredOX = document.getElementById('tracing-mirror-ox').checked;
+    window.tracingIsLocked = document.getElementById('tracing-lock').checked;
+    document.getElementById('tracing-val-scale').innerText = Math.round(tracingScale * 100);
+    draw();
 }
 
 
@@ -4421,7 +4445,8 @@ function executeJsonFileExport() {
     const filePackage = {
         appSignature: "ALKA_CAD_PROJECT",
         exportTimestamp: Date.now(),
-        sheetsPayload: { design: saveDesign ? { points: points, curves: curves, circles: circles, tracingParams: { key: tracingActiveKey, scale: tracingScale, angle: tracingAngleDeg, offset: tracingOffsetCm, isMirroredOY: tracingIsMirroredOY, isMirroredOX: tracingIsMirroredOX, isLocked: window.tracingIsLocked } } : null,
+        sheetsPayload: { design: saveDesign ? { points: points, curves: curves, circles: circles, tracingParams: { key: tracingActiveKey, customBase64: TRACING_IMAGES_DB.custom || null, scale: tracingScale, angle: tracingAngleDeg, offset: tracingOffsetCm, isMirroredOY: tracingIsMirroredOY, isMirroredOX: tracingIsMirroredOX, isLocked: window.tracingIsLocked }
+ } : null,
 
 
             patterns: savePatterns ? { patternTemplates: patternTemplates, patternInstances: patternInstances } : null,
